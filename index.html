@@ -222,7 +222,7 @@ function promoHtml(){
     const it=pr.promocion_items.map(i=>({i,p:S.prods.find(x=>x.id==i.producto_id)}));
     if(!it.length||it.some(x=>!x.p))return '';
     const base=it.reduce((a,x)=>a+x.p.precio*x.i.cantidad,0),fin=base*(1-pr.descuento/100);
-    return `<div class="card" style="border:2px solid var(--o)"><b>🏷️ ${esc(pr.nombre)}</b> <small>(${+pr.descuento}% de descuento)</small>${it.map(x=>`<div class="g" style="margin:8px 0">${x.p.foto_url?`<img class="th" style="width:60px;height:60px" loading="lazy" src="${esc(x.p.foto_url)}" alt="">`:''}<span>${x.i.cantidad} × ${esc(x.p.nombre)} (${esc(x.p.unidad)}) · Cód. ${esc(x.p.codigo)}</span></div>`).join('')}<s>${money(base)}</s> <b>${money(fin)}</b> <small>IVA incluido</small><br><select id="fp${pr.id}" style="margin-top:8px"><option value="">Forma de pago…</option><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select><button onclick="pedirPromo(${pr.id})">Pedir esta promoción</button></div>`;
+    return `<div class="card" style="border:2px solid var(--o)"><b>🏷️ ${esc(pr.nombre)}</b> <small>(${+pr.descuento}% de descuento)</small>${it.map(x=>`<div class="g" style="margin:8px 0">${x.p.foto_url?`<img class="th" style="width:60px;height:60px" loading="lazy" src="${esc(x.p.foto_url)}" alt="">`:''}<span>${x.i.cantidad} × ${esc(x.p.nombre)} (${esc(x.p.unidad)}) · Cód. ${esc(x.p.codigo)} · <b>${money(x.p.precio)}</b> c/u</span></div>`).join('')}<s>${money(base)}</s> <b>${money(fin)}</b> <small>IVA incluido</small><br><select id="fp${pr.id}" style="margin-top:8px"><option value="">Forma de pago…</option><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select><button onclick="pedirPromo(${pr.id})">Pedir esta promoción</button></div>`;
   }).join('');
   return h?`<h2>Promociones</h2><div class="aviso">Las promociones se piden por separado y no se suman a tu pedido normal.</div>${h}<h2>Productos</h2>`:'';
 }
@@ -397,11 +397,12 @@ const san=t=>String(t??'').replace(/[\u00A0\u202F\u2007\u2009]/g,' ').replace(/[
 async function crearPdfPromo(PL,d){
   const {PDFDocument,StandardFonts,rgb}=PL;
   const doc=await PDFDocument.create(),fn=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);
-  const W=595.28,H=841.89,M=42;let pg,y;
+  const W=595.28,H=841.89,M=42,links=new Map(),rojo=rgb(.66,.06,.11);let pg,y;
   const wrap=(t,f,sz,mw)=>{const o=[];let c='';for(const w of san(t).split(/\s+/)){const x=c?c+' '+w:w;if(f.widthOfTextAtSize(x,sz)>mw&&c){o.push(c);c=w}else c=x}if(c)o.push(c);return o};
   const nueva=()=>{pg=doc.addPage([W,H]);y=H-M};
   const txt=(t,x,yy,sz,f=fn,c=rgb(0,0,0))=>pg.drawText(san(t),{x,y:yy,size:sz,font:f,color:c});
   const foto=async(im,x,yTop,box)=>{if(!im)return;const e=await doc.embedJpg(im.bytes),k=Math.min(box/im.w,box/im.h),w=im.w*k,h=im.h*k;pg.drawImage(e,{x:x+(box-w)/2,y:yTop-box+(box-h)/2,width:w,height:h})};
+  const link=(page,x,yb,w,h)=>{const ref=doc.context.register(doc.context.obj({Type:'Annot',Subtype:'Link',Rect:[x,yb,x+w,yb+h],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PL.PDFString.of(d.url)}}));if(!links.has(page))links.set(page,[]);links.get(page).push(ref)};
   nueva();
   pg.drawRectangle({x:0,y:H-100,width:W,height:100,color:rgb(0,0,0)});
   await foto(d.logo,M,H-10,80);
@@ -409,22 +410,28 @@ async function crearPdfPromo(PL,d){
   txt('Tienda virtual · Quesos, chacinados y encurtidos',M+96,H-68,11,fn,rgb(.96,.91,.74));
   y=H-136;
   for(const l of wrap(d.nombre,fb,24,W-2*M)){txt(l,M,y,24,fb);y-=30}
-  txt(d.desc+'% de descuento',M,y,15,fb,rgb(.66,.06,.11));y-=30;
+  txt(d.desc+'% de descuento',M,y,15,fb,rojo);y-=30;
   for(const it of d.items){
     if(y<150)nueva();
     await foto(it.foto,M,y+8,72);
     let ty=y-8;
     for(const l of wrap(it.cant+' x '+it.nombre,fb,13,W-2*M-90)){txt(l,M+88,ty,13,fb);ty-=16}
-    txt(it.detalle,M+88,ty-2,10.5);
-    y-=84;
+    txt(it.detalle,M+88,ty-2,10.5);ty-=18;
+    txt(it.precio+' c/u'+(it.cant>1?'  ·  Subtotal '+it.sub:''),M+88,ty-2,11.5,fb,rojo);
+    y=Math.min(y-84,ty-18);
   }
-  if(y<140)nueva();
+  if(y<190)nueva();
   pg.drawLine({start:{x:M,y:y+4},end:{x:W-M,y:y+4},thickness:2,color:rgb(.88,.65,.15)});y-=24;
   const pn=san('Precio normal: '+d.base);txt(pn,M,y,13);
   pg.drawLine({start:{x:M,y:y+4.5},end:{x:M+fn.widthOfTextAtSize(pn,13),y:y+4.5},thickness:1,color:rgb(0,0,0)});y-=30;
   txt('Precio promocional: '+d.fin,M,y,20,fb);y-=20;
-  txt('Precios con IVA incluido',M,y,10.5);
-  doc.getPages().forEach(p=>p.drawText('Pedí en salumerialavuelta.netlify.app',{x:M,y:22,size:10,font:fn,color:rgb(.4,.4,.4)}));
+  txt('Precios con IVA incluido',M,y,10.5);y-=34;
+  pg.drawRectangle({x:M,y:y-28,width:270,height:36,color:rojo});
+  txt('Entrá a la tienda y pedí',M+16,y-14,14,fb,rgb(1,1,1));
+  link(pg,M,y-28,270,36);
+  txt(d.url,M,y-46,10.5,fn,rgb(.1,.3,.7));link(pg,M,y-50,270,16);
+  doc.getPages().forEach(p=>{p.drawText('Pedí en '+san(d.url).replace(/^https?:\/\//,''),{x:M,y:22,size:10,font:fn,color:rgb(.4,.4,.4)});link(p,M,18,260,16)});
+  for(const [p,refs] of links)p.node.set(PL.PDFName.of('Annots'),doc.context.obj(refs));
   return await doc.save();
 }
 const imgJpg=(url,max)=>new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?b.arrayBuffer().then(a=>ok({bytes:new Uint8Array(a),w:c.width,h:c.height})):ok(null),'image/jpeg',.8)};im.onerror=()=>ok(null);im.src=url});
@@ -438,10 +445,10 @@ async function pdfPromo(id){
     const [logo,...fotos]=await Promise.all([imgJpg('logo.png',300),...it.map(x=>x.p.foto_url?imgJpg(x.p.foto_url,420):null)]);
     const base=it.reduce((a,x)=>a+x.p.precio*x.i.cantidad,0),fin=base*(1-pr.descuento/100);
     const mn=pid=>S.marcas.find(m=>m.id==pid)?.nombre||'';
-    const bytes=await crearPdfPromo(window.PDFLib,{nombre:pr.nombre,desc:+pr.descuento,logo,base:money(base),fin:money(fin),
-      items:it.map((x,n)=>({cant:x.i.cantidad,nombre:x.p.nombre,detalle:[mn(x.p.marca_id),x.p.unidad,'Cód. '+x.p.codigo].filter(Boolean).join(' · '),foto:fotos[n]}))});
+    const bytes=await crearPdfPromo(window.PDFLib,{nombre:pr.nombre,desc:+pr.descuento,logo,url:location.origin,base:money(base),fin:money(fin),
+      items:it.map((x,n)=>({cant:x.i.cantidad,nombre:x.p.nombre,detalle:[mn(x.p.marca_id),x.p.unidad,'Cód. '+x.p.codigo].filter(Boolean).join(' · '),precio:money(x.p.precio),sub:money(x.p.precio*x.i.cantidad),foto:fotos[n]}))});
     const nombre='Promocion-'+norm(pr.nombre).replace(/[^a-z0-9]+/g,'-')+'.pdf',blob=new Blob([bytes],{type:'application/pdf'}),file=new File([blob],nombre,{type:'application/pdf'});
-    if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:pr.nombre}).catch(()=>{});return}
+    if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:pr.nombre,text:'Mirá esta promo de Salumería La Vuelta: '+pr.nombre+'. Pedila acá: '+location.origin}).catch(()=>{});return}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   }catch(e){alert('No se pudo generar el PDF: '+(e.message||e))}
