@@ -3,14 +3,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Salumería La Vuelta</title>
 <meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Salumería La Vuelta - Tienda Virtual">
-<meta property="og:description" content="Quesos, chacinados y encurtidos. Hacé tu pedido online.">
-<meta property="og:image" content="https://salumerialavuelta.netlify.app/og-logo.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:url" content="https://salumerialavuelta.netlify.app/">
-<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--c:#a8101c;--o:#e0a526;--bg:#faf4e4;--t:#1a1a1a}
 *{box-sizing:border-box}
@@ -143,27 +135,13 @@ async function vAdm(){
   $('#v').innerHTML=`<h2>Pedidos</h2><div class="np">${chips}</div>${lista.filter(FILT[af][1]).map(p=>detalle(p,x(p))).join('')||'<p>No hay pedidos en esta categoría.</p>'}
   <h2>Agregar producto</h2><div class="card"><input id="pc" placeholder="Código (ej. Q0001A)"><select id="pk">${opts(S.cats,0,'Categoría')}</select><select id="pm">${opts(S.marcas,0,'Marca')}</select><input id="pf" placeholder="Familia"><input id="pn" placeholder="Producto"><input id="pu" placeholder="Unidad (ej. 100 g)"><input id="pp" type="number" step="0.01" placeholder="Precio con IVA"><button onclick="addProd()">Guardar producto</button></div>
   <h2>Importar desde Excel</h2><div class="card"><p>Acepta tu planilla de consumidor final (ID, CODIGO, T, MARCA, FAMILIA, PRODUCTO, PESO KG/UN, $/KG FINAL): el precio de cada unidad es peso × precio por kg final, y los productos con peso 0 quedan ocultos. También acepta columnas simples: Código, Marca, Familia, Producto, Unidad, Precio. Si el código ya existe, se actualiza.</p><label style="display:block;margin:8px 0"><input type="checkbox" id="ielim" checked style="width:auto;margin-right:8px">Eliminar los productos que no estén en la planilla</label><input type="file" accept=".xlsx,.xls,.csv" onchange="importar(this)"></div>
-  <h2>Categorías</h2><div class="card">${auxLista('categorias',S.cats,'categoria_id')}<button class="s" onclick="addAux('categorias')">+ Categoría</button></div>
-  <h2>Marcas</h2><div class="card">${auxLista('marcas',S.marcas,'marca_id')}<button class="s" onclick="addAux('marcas')">+ Marca</button></div>
+  <button class="s" onclick="addAux('categorias')">+ Categoría</button> <button class="s" onclick="addAux('marcas')">+ Marca</button>
   <h2>Fotos de productos</h2><div class="card"><p>Para subir muchas a la vez, nombrá cada archivo con el código del producto (ej. <b>Q5102A.jpg</b> o <b>Q5102.jpg</b>: la letra final es opcional). También podés subir una sola desde cada producto, más abajo.</p><input type="file" multiple accept="image/*" onchange="subirFotos(this.files)"></div><h2>Productos</h2><div class="card np"><input id="fq" placeholder="Buscar por código, nombre o marca" oninput="filtrarProd()"><select id="fc" onchange="filtrarProd()">${opts(S.cats,0,'Todas las categorías')}</select><div class="row"><button class="s" onclick="selTodos(true)">Seleccionar todos los visibles</button><button class="s" onclick="selTodos(false)">Quitar selección</button></div><div class="row"><button onclick="borrarSel()">Eliminar seleccionados (<span class="nsel">0</span>)</button><button class="s" onclick="ocultarSel(false)">Ocultar</button><button class="s" onclick="ocultarSel(true)">Mostrar</button></div></div>${S.prods.map(p=>`<div class="card row pq" data-c="${p.categoria_id||0}" data-t="${esc(norm(p.codigo+' '+p.nombre+' '+(S.marcas.find(m=>m.id==p.marca_id)?.nombre||'')))}"><div class="g"><input type="checkbox" class="sel" data-id="${p.id}" onchange="cuentaSel()" style="width:24px;height:24px;flex:none;margin:0"><div>${esc(p.codigo)} · ${esc(p.nombre)}<br>${esc(p.unidad)} · ${money(p.precio)} ${p.activo?'':'(oculto)'}</div></div><div><label class="b">${p.foto_url?'Cambiar foto':'Foto'}<input type="file" accept="image/*" hidden onchange="subirFotos(this.files,${p.id})"></label> <button class="s" onclick="precio(${p.id})">Precio</button> <button class="s" onclick="prodUp(${p.id},{activo:${!p.activo}})">${p.activo?'Ocultar':'Mostrar'}</button></div></div>`).join('')}`;
   $('#v').insertAdjacentHTML('afterbegin',subAdm());
 }
 async function estado(id,e){const {error}=await sb.from('pedidos').update({estado:e}).eq('id',id);if(error)alert(error.message);await contarNuevos();pintarNuevos();vAdm()}
 async function cobro(id,v){const {error}=await sb.from('pedidos').update({cobro:v}).eq('id',id);if(error)alert(error.message);vAdm()}
 async function borrar(id){if(confirm('¿Eliminar este pedido?')){await sb.from('pedidos').delete().eq('id',id);await contarNuevos();render()}}
-const auxLista=(t,arr,campo)=>arr.map(a=>{const n=S.prods.filter(p=>p[campo]==a.id).length;return `<div class="row" style="padding:4px 0"><span>${esc(a.nombre)} <small>(${n} producto${n==1?'':'s'})</small></span><button class="s" onclick="delAux('${t}',${a.id})">Eliminar</button></div>`}).join('')||'<small>Todavía no hay.</small>';
-async function delAux(t,id){
-  const esCat=t=='categorias',campo=esCat?'categoria_id':'marca_id',nom=(esCat?S.cats:S.marcas).find(a=>a.id==id)?.nombre||'';
-  const n=S.prods.filter(p=>p[campo]==id).length;
-  if(n)return alert('No se puede eliminar "'+nom+'": tiene '+n+' producto'+(n==1?'':'s')+'.\n\nPrimero eliminalos desde la lista de Productos (podés filtrar, tildarlos y usar "Eliminar seleccionados").');
-  if(!esCat){const {count}=await sb.from('catalogos').select('id',{count:'exact',head:true}).eq('marca_id',id);if(count)return alert('No se puede eliminar "'+nom+'": tiene '+count+' catálogo'+(count==1?'':'s')+' cargado'+(count==1?'':'s')+'.\n\nPrimero eliminalo en la pestaña Catálogos.')}
-  if(!confirm('¿Eliminar '+(esCat?'la categoría':'la marca')+' "'+nom+'"?'))return;
-  const {data,error}=await sb.from(t).delete().eq('id',id).select();
-  if(error)return alert(error.code=='23503'?'No se puede eliminar "'+nom+'": todavía se usa en otros datos.':error.message);
-  if(!data||!data.length)return alert('No se pudo eliminar (falta el permiso en Supabase). Ejecutá el SQL de eliminación de categorías y marcas.');
-  if(esCat&&S.cat==id)S.cat=0;if(!esCat&&S.marca==id)S.marca=0;
-  await cargar();render();
-}
 async function addAux(t){const n=prompt('Nombre:');if(!n)return;const {error}=await sb.from(t).insert({nombre:n});if(error)return alert(error.message);await cargar();render()}
 async function addProd(){
   const g=i=>$('#'+i).value.trim();
@@ -244,7 +222,7 @@ function promoHtml(){
     const it=pr.promocion_items.map(i=>({i,p:S.prods.find(x=>x.id==i.producto_id)}));
     if(!it.length||it.some(x=>!x.p))return '';
     const base=it.reduce((a,x)=>a+x.p.precio*x.i.cantidad,0),fin=base*(1-pr.descuento/100);
-    return `<div class="card" style="border:2px solid var(--o)"><b>🏷️ ${esc(pr.nombre)}</b> <small>(${+pr.descuento}% de descuento)</small><ul>${it.map(x=>`<li>${x.i.cantidad} × ${esc(x.p.nombre)} (${esc(x.p.unidad)}) · Cód. ${esc(x.p.codigo)}</li>`).join('')}</ul><s>${money(base)}</s> <b>${money(fin)}</b> <small>IVA incluido</small><br><select id="fp${pr.id}" style="margin-top:8px"><option value="">Forma de pago…</option><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select><button onclick="pedirPromo(${pr.id})">Pedir esta promoción</button></div>`;
+    return `<div class="card" style="border:2px solid var(--o)"><b>🏷️ ${esc(pr.nombre)}</b> <small>(${+pr.descuento}% de descuento)</small>${it.map(x=>`<div class="g" style="margin:8px 0">${x.p.foto_url?`<img class="th" style="width:60px;height:60px" loading="lazy" src="${esc(x.p.foto_url)}" alt="">`:''}<span>${x.i.cantidad} × ${esc(x.p.nombre)} (${esc(x.p.unidad)}) · Cód. ${esc(x.p.codigo)}</span></div>`).join('')}<s>${money(base)}</s> <b>${money(fin)}</b> <small>IVA incluido</small><br><select id="fp${pr.id}" style="margin-top:8px"><option value="">Forma de pago…</option><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select><button onclick="pedirPromo(${pr.id})">Pedir esta promoción</button></div>`;
   }).join('');
   return h?`<h2>Promociones</h2><div class="aviso">Las promociones se piden por separado y no se suman a tu pedido normal.</div>${h}<h2>Productos</h2>`:'';
 }
@@ -268,7 +246,7 @@ async function vPromos(){
   const ed=S.pe,sel=new Map((ed?.promocion_items||[]).map(i=>[i.producto_id,i.cantidad]));
   const mn=id=>S.marcas.find(m=>m.id==id)?.nombre||'';
   const ps=S.prods.filter(p=>p.activo).sort((a,b)=>mn(a.marca_id).localeCompare(mn(b.marca_id))||a.nombre.localeCompare(b.nombre));
-  $('#v').innerHTML=subAdm()+`<h2>${ed?'Editar promoción':'Nueva promoción'}</h2><div class="card"><input id="qn" placeholder="Nombre de la promoción" value="${esc(ed?.nombre)}"><input id="qd" type="number" min="0" max="100" step="0.5" placeholder="Descuento % sobre la suma" value="${ed?+ed.descuento:''}"><input placeholder="Buscar por marca, producto o código" oninput="filtrarPromo(this.value)"><div style="max-height:320px;overflow:auto">${ps.map(p=>`<div class="row pr" data-t="${esc(norm(mn(p.marca_id)+' '+p.nombre+' '+p.codigo))}"><span>${esc(mn(p.marca_id))} · ${esc(p.nombre)} (${esc(p.unidad)}) ${money(p.precio)}</span><input type="number" min="0" style="width:70px" data-p="${p.id}" value="${sel.get(p.id)||0}"></div>`).join('')}</div><small>Cantidad de cada producto que incluye la promoción (0 = no incluido).</small><br><button onclick="guardarPromo()">${ed?'Guardar cambios':'Crear promoción'}</button> ${ed?'<button class="s" onclick="S.pe=null;vPromos()">Cancelar edición</button>':''}</div><h2>Promociones</h2>${S.pa.map(pr=>`<div class="card"><div class="row"><b>${esc(pr.nombre)}</b><span>${+pr.descuento}% · ${pr.publicada?'PUBLICADA':'oculta'}</span></div><small>${pr.promocion_items.length} productos</small><br><button class="s" onclick="editPromo(${pr.id})">Editar</button> <button class="s" onclick="pubPromo(${pr.id},${!pr.publicada})">${pr.publicada?'Ocultar':'Publicar'}</button> <button class="s" onclick="delPromo(${pr.id})">Eliminar</button></div>`).join('')||'<p>Todavía no hay promociones.</p>'}`;
+  $('#v').innerHTML=subAdm()+`<h2>${ed?'Editar promoción':'Nueva promoción'}</h2><div class="card"><input id="qn" placeholder="Nombre de la promoción" value="${esc(ed?.nombre)}"><input id="qd" type="number" min="0" max="100" step="0.5" placeholder="Descuento % sobre la suma" value="${ed?+ed.descuento:''}"><input placeholder="Buscar por marca, producto o código" oninput="filtrarPromo(this.value)"><div style="max-height:320px;overflow:auto">${ps.map(p=>`<div class="row pr" data-t="${esc(norm(mn(p.marca_id)+' '+p.nombre+' '+p.codigo))}"><span>${esc(mn(p.marca_id))} · ${esc(p.nombre)} (${esc(p.unidad)}) ${money(p.precio)}</span><input type="number" min="0" style="width:70px" data-p="${p.id}" value="${sel.get(p.id)||0}"></div>`).join('')}</div><small>Cantidad de cada producto que incluye la promoción (0 = no incluido).</small><br><button onclick="guardarPromo()">${ed?'Guardar cambios':'Crear promoción'}</button> ${ed?'<button class="s" onclick="S.pe=null;vPromos()">Cancelar edición</button>':''}</div><h2>Promociones</h2>${S.pa.map(pr=>`<div class="card"><div class="row"><b>${esc(pr.nombre)}</b><span>${+pr.descuento}% · ${pr.publicada?'PUBLICADA':'oculta'}</span></div><small>${pr.promocion_items.length} productos</small><div class="g" style="flex-wrap:wrap;margin:6px 0">${pr.promocion_items.map(i=>S.prods.find(x=>x.id==i.producto_id)).filter(p=>p?.foto_url).map(p=>`<img class="th" style="width:48px;height:48px" src="${esc(p.foto_url)}" alt="">`).join('')}</div><button class="s" onclick="pdfPromo(${pr.id})">PDF para WhatsApp</button> <button class="s" onclick="editPromo(${pr.id})">Editar</button> <button class="s" onclick="pubPromo(${pr.id},${!pr.publicada})">${pr.publicada?'Ocultar':'Publicar'}</button> <button class="s" onclick="delPromo(${pr.id})">Eliminar</button></div>`).join('')||'<p>Todavía no hay promociones.</p>'}`;
 }
 const filtrarPromo=q=>{const k=norm(q);document.querySelectorAll('.pr').forEach(r=>r.style.display=r.dataset.t.includes(k)?'':'none')};
 function editPromo(id){S.pe=S.pa.find(x=>x.id==id);vPromos();scrollTo(0,0)}
@@ -414,6 +392,59 @@ async function guardarAlias(){
   const {error}=await sb.from('ajustes').upsert([{clave:'alias_transferencia',valor:$('#al').value.trim()},{clave:'cvu_transferencia',valor:$('#cv').value.trim()},{clave:'titular_transferencia',valor:$('#ti').value.trim()}]);
   if(error)return alert(error.message);
   alert('Datos guardados.');await cargar();vPanel();
+}
+const san=t=>String(t??'').replace(/[\u00A0\u202F\u2007\u2009]/g,' ').replace(/[\u2013\u2014]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[^\x20-\x7E\xA1-\xFF]/g,'');
+async function crearPdfPromo(PL,d){
+  const {PDFDocument,StandardFonts,rgb}=PL;
+  const doc=await PDFDocument.create(),fn=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);
+  const W=595.28,H=841.89,M=42;let pg,y;
+  const wrap=(t,f,sz,mw)=>{const o=[];let c='';for(const w of san(t).split(/\s+/)){const x=c?c+' '+w:w;if(f.widthOfTextAtSize(x,sz)>mw&&c){o.push(c);c=w}else c=x}if(c)o.push(c);return o};
+  const nueva=()=>{pg=doc.addPage([W,H]);y=H-M};
+  const txt=(t,x,yy,sz,f=fn,c=rgb(0,0,0))=>pg.drawText(san(t),{x,y:yy,size:sz,font:f,color:c});
+  const foto=async(im,x,yTop,box)=>{if(!im)return;const e=await doc.embedJpg(im.bytes),k=Math.min(box/im.w,box/im.h),w=im.w*k,h=im.h*k;pg.drawImage(e,{x:x+(box-w)/2,y:yTop-box+(box-h)/2,width:w,height:h})};
+  nueva();
+  pg.drawRectangle({x:0,y:H-100,width:W,height:100,color:rgb(0,0,0)});
+  await foto(d.logo,M,H-10,80);
+  txt('Salumería La Vuelta',M+96,H-46,22,fb,rgb(.96,.91,.74));
+  txt('Tienda virtual · Quesos, chacinados y encurtidos',M+96,H-68,11,fn,rgb(.96,.91,.74));
+  y=H-136;
+  for(const l of wrap(d.nombre,fb,24,W-2*M)){txt(l,M,y,24,fb);y-=30}
+  txt(d.desc+'% de descuento',M,y,15,fb,rgb(.66,.06,.11));y-=30;
+  for(const it of d.items){
+    if(y<150)nueva();
+    await foto(it.foto,M,y+8,72);
+    let ty=y-8;
+    for(const l of wrap(it.cant+' x '+it.nombre,fb,13,W-2*M-90)){txt(l,M+88,ty,13,fb);ty-=16}
+    txt(it.detalle,M+88,ty-2,10.5);
+    y-=84;
+  }
+  if(y<140)nueva();
+  pg.drawLine({start:{x:M,y:y+4},end:{x:W-M,y:y+4},thickness:2,color:rgb(.88,.65,.15)});y-=24;
+  const pn=san('Precio normal: '+d.base);txt(pn,M,y,13);
+  pg.drawLine({start:{x:M,y:y+4.5},end:{x:M+fn.widthOfTextAtSize(pn,13),y:y+4.5},thickness:1,color:rgb(0,0,0)});y-=30;
+  txt('Precio promocional: '+d.fin,M,y,20,fb);y-=20;
+  txt('Precios con IVA incluido',M,y,10.5);
+  doc.getPages().forEach(p=>p.drawText('Pedí en salumerialavuelta.netlify.app',{x:M,y:22,size:10,font:fn,color:rgb(.4,.4,.4)}));
+  return await doc.save();
+}
+const imgJpg=(url,max)=>new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?b.arrayBuffer().then(a=>ok({bytes:new Uint8Array(a),w:c.width,h:c.height})):ok(null),'image/jpeg',.8)};im.onerror=()=>ok(null);im.src=url});
+const cargarPdfLib=()=>window.PDFLib?Promise.resolve():new Promise((ok,ko)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';e.onload=ok;e.onerror=()=>ko(new Error('No se pudo cargar el generador de PDF'));document.head.appendChild(e)});
+async function pdfPromo(id){
+  const pr=(S.pa||[]).find(x=>x.id==id);if(!pr)return;
+  const it=pr.promocion_items.map(i=>({i,p:S.prods.find(x=>x.id==i.producto_id)})).filter(x=>x.p);
+  if(!it.length)return alert('La promoción no tiene productos disponibles');
+  try{
+    await cargarPdfLib();
+    const [logo,...fotos]=await Promise.all([imgJpg('logo.png',300),...it.map(x=>x.p.foto_url?imgJpg(x.p.foto_url,420):null)]);
+    const base=it.reduce((a,x)=>a+x.p.precio*x.i.cantidad,0),fin=base*(1-pr.descuento/100);
+    const mn=pid=>S.marcas.find(m=>m.id==pid)?.nombre||'';
+    const bytes=await crearPdfPromo(window.PDFLib,{nombre:pr.nombre,desc:+pr.descuento,logo,base:money(base),fin:money(fin),
+      items:it.map((x,n)=>({cant:x.i.cantidad,nombre:x.p.nombre,detalle:[mn(x.p.marca_id),x.p.unidad,'Cód. '+x.p.codigo].filter(Boolean).join(' · '),foto:fotos[n]}))});
+    const nombre='Promocion-'+norm(pr.nombre).replace(/[^a-z0-9]+/g,'-')+'.pdf',blob=new Blob([bytes],{type:'application/pdf'}),file=new File([blob],nombre,{type:'application/pdf'});
+    if(/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:pr.nombre}).catch(()=>{});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  }catch(e){alert('No se pudo generar el PDF: '+(e.message||e))}
 }
 function precio(id){const v=parseFloat(prompt('Nuevo precio con IVA:'));if(v>=0)prodUp(id,{precio:v})}
 init();
