@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 body{margin:0;font:18px system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:80px}
 header{background:#000;color:#f6e7bd;padding:8px 14px;font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--o)}header img{height:52px;width:52px;vertical-align:middle;margin-right:10px}.logo{display:block;width:220px;max-width:70%;margin:10px auto}
-main{max-width:720px;margin:auto;padding:14px}
+main{max-width:720px;margin:auto;padding:14px}@media(min-width:900px){main{max-width:860px}}
 button,select,input,textarea{font:inherit;padding:12px;border-radius:10px;border:1px solid #bbb;width:100%;margin:4px 0}
 button{background:var(--c);color:#fff;border:0;font-weight:600;cursor:pointer;width:auto}
 button.s{background:#eee;color:#222}
@@ -18,7 +18,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-t
 nav button{flex:1;border-radius:0;background:#fff;color:#222;font-size:15px;margin:0}
 nav button.on{background:var(--c);color:#fff}
 .aviso{background:#fff3cd;padding:8px;border-radius:8px;font-size:15px}
-.b{display:inline-block;background:#eee;color:#222;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;margin:4px 0}.th{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none}.g{display:flex;gap:10px;align-items:center}
+.b{display:inline-block;background:#eee;color:#222;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;margin:4px 0}.th{width:112px;height:112px;object-fit:cover;border-radius:10px;flex:none;cursor:zoom-in}@media(min-width:768px){.th{width:150px;height:150px}}#zoom{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:99;cursor:zoom-out}#zoom img{max-width:94vw;max-height:90vh;border-radius:10px}.g{display:flex;gap:10px;align-items:center}
 a{color:var(--c)}
 @media print{nav,header button,.np{display:none}}
 </style></head>
@@ -222,7 +222,7 @@ function promoHtml(){
     const it=pr.promocion_items.map(i=>({i,p:S.prods.find(x=>x.id==i.producto_id)}));
     if(!it.length||it.some(x=>!x.p))return '';
     const base=it.reduce((a,x)=>a+x.p.precio*x.i.cantidad,0),fin=base*(1-pr.descuento/100);
-    return `<div class="card" style="border:2px solid var(--o)"><b>🏷️ ${esc(pr.nombre)}</b> <small>(${+pr.descuento}% de descuento)</small>${it.map(x=>`<div class="g" style="margin:8px 0">${x.p.foto_url?`<img class="th" style="width:60px;height:60px" loading="lazy" src="${esc(x.p.foto_url)}" alt="">`:''}<span>${x.i.cantidad} × ${esc(x.p.nombre)} (${esc(x.p.unidad)}) · Cód. ${esc(x.p.codigo)} · <b>${money(x.p.precio)}</b> c/u</span></div>`).join('')}<s>${money(base)}</s> <b>${money(fin)}</b> <small>IVA incluido</small><br><select id="fp${pr.id}" style="margin-top:8px"><option value="">Forma de pago…</option><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select><button onclick="pedirPromo(${pr.id})">Pedir esta promoción</button></div>`;
+    return `<div class="card" style="border:2px solid var(--o)"><b>🏷️ ${esc(pr.nombre)}</b> <small>(${+pr.descuento}% de descuento)</small>${it.map(x=>`<div class="g" style="margin:8px 0">${x.p.foto_url?`<img class="th" style="width:84px;height:84px" loading="lazy" src="${esc(x.p.foto_url)}" alt="">`:''}<span>${x.i.cantidad} × ${esc(x.p.nombre)} (${esc(x.p.unidad)}) · Cód. ${esc(x.p.codigo)} · <b>${money(x.p.precio)}</b> c/u</span></div>`).join('')}<s>${money(base)}</s> <b>${money(fin)}</b> <small>IVA incluido</small><br><select id="fp${pr.id}" style="margin-top:8px"><option value="">Forma de pago…</option><option value="transferencia">Transferencia</option><option value="efectivo">Efectivo</option></select><button onclick="pedirPromo(${pr.id})">Pedir esta promoción</button></div>`;
   }).join('');
   return h?`<h2>Promociones</h2><div class="aviso">Las promociones se piden por separado y no se suman a tu pedido normal.</div>${h}<h2>Productos</h2>`:'';
 }
@@ -455,4 +455,5 @@ async function pdfPromo(id){
 }
 function precio(id){const v=parseFloat(prompt('Nuevo precio con IVA:'));if(v>=0)prodUp(id,{precio:v})}
 init();
+document.addEventListener('click',e=>{const t=e.target;if(t.tagName==='IMG'&&t.classList.contains('th')){const z=document.createElement('div');z.id='zoom';z.innerHTML='<img src="'+t.src+'" alt="">';z.onclick=()=>z.remove();document.body.appendChild(z)}});
 </script></body></html>
